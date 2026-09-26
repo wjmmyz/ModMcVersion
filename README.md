@@ -1,6 +1,6 @@
 # ModMcVersion
 
-扫描 Minecraft `mods` 文件夹，自动查询**每个 mod 所支持的最新 Minecraft 版本**。
+扫描 Minecraft `mods` 文件夹，自动查询**每个 mod 所支持的最新 Minecraft Fabric版本**。
 
 数据来自 [Modrinth](https://modrinth.com) 与 [CurseForge](https://www.curseforge.com)，两个源交叉验证，取报告版本更新的那个。全部使用免密钥接口，不需要注册任何账号。
 
