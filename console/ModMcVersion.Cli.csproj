@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ModMcVersionCli</AssemblyName>
+    <RootNamespace>ModMcVersion</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Cli.cs" />
+    <Compile Include="..\win\Logic.cs" />
+    <Compile Include="..\win\Scanner.cs" />
+    <Compile Include="..\win\Resolver.cs" />
+    <Compile Include="..\win\Modrinth.cs" />
+    <Compile Include="..\win\CurseForge.cs" />
+  </ItemGroup>
+
+</Project>

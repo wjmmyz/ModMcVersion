@@ -1,0 +1,22 @@
+# ---- build output ----
+bin/
+obj/
+dist/
+
+# ---- local run artifacts ----
+run.log
+tools/cfwidget-probe.txt
+tools/cfwidget-probe2.txt
+*.cache.tsv
+
+# ---- Visual Studio / Rider / VS Code ----
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+# ---- OS ----
+Thumbs.db
+desktop.ini
+.DS_Store

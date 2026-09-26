@@ -1,0 +1,44 @@
+﻿Mod 文件	Mod ID	项目	数据源	支持的最新 MC	最新正式版 MC	模组版本	项目地址	备注
+agrarian-reform-2.2.21+26.2.jar	agrarian_reform	vanilla-outsider-agrarian-reform	Modrinth	26.3	26.3	2.2.21+26.3		
+betterstats-5.5.6+fn-26.2.jar	betterstats	better-stats	Modrinth	26.3	26.2	5.6.0-beta.1+fn-26.3		最新为预发布版（正式版 26.2）
+cloth-config-26.2.155.jar	cloth-config	cloth-config	Modrinth	26.3	26.3	26.3.159+neoforge		
+continuity-3.0.1+26.2.jar	continuity	continuity	Modrinth	26.3	26.3	3.0.1+26.3		
+CreativeCore_FABRIC_v2.14.16_mc26.2.jar	creativecore	creativecore	Modrinth	26.3	26.3	2.14.16		
+dasik-library-1.8.38.jar	dasik-library	dasik-library	Modrinth	26.3	26.3	1.8.38		
+fabric-api-0.160.0+26.2.jar	fabric-api	fabric-api	Modrinth	26.3	26.3	0.161.0+26.3		
+fabric-language-kotlin-1.14.1+kotlin.2.4.20.jar	fabric-language-kotlin	fabric-language-kotlin	Modrinth	26.3	26.3	1.14.1+kotlin.2.4.20		
+ImmediatelyFast-Fabric-1.16.5+26.2.jar	immediatelyfast	immediatelyfast	Modrinth	26.3	26.3	1.17.1+26.3-fabric		
+iris-fabric-1.11.4+mc26.2.jar	iris	iris	Modrinth	26.3	26.3	1.11.6+26.3-fabric		
+malilib-fabric-26.2-0.29.6.jar	malilib	malilib	Modrinth	26.3	26.3	0.30.1		
+PrickleMC-fabric-MC26.2-26.2.0.3.jar	prickle	prickle	Modrinth	26.3	26.3	26.3.0.2		
+Searchables-fabric-26.2-1.0.1.jar	searchables	searchables	Modrinth	26.3	26.3	1.0.2		
+tcdcommons-5.5.6+fn-26.2.jar	tcdcommons	tcdcommons	Modrinth	26.3	26.2	5.6.0-beta.1+fn-26.3		最新为预发布版（正式版 26.2）
+trade-cycling-fabric-1.0.22+26.2.jar	trade_cycling	trade-cycling	Modrinth	26.3	1.20.4	fabric-1.0.22+26.3		最新为预发布版（正式版 1.20.4）
+tweakeroo-fabric-26.2-0.29.5.jar	tweakeroo	tweakeroo	Modrinth	26.3	26.3	0.30.0		
+[JEI物品管理器] jei-26.2-fabric-30.38.0.229.jar	jei	jei	Modrinth	26.3	26.2	31.7.0.40		最新为预发布版（正式版 26.2）
+[Lambd的动态光源] lambdynamiclights-4.12.4+26.2.jar	lambdynlights	lambdynamiclights	Modrinth	26.3	26.3	4.13.0+26.3		
+[Reese的钠视频界面] reeses-sodium-options-fabric-2.2.4+mc26.2.jar	reeses-sodium-options	reeses-sodium-options	Modrinth	26.3	26.3	mc26.3-2.2.5+fabric		
+[Xaero的世界地图] xaeroworldmap-fabric-26.2-1.46.1.jar	xaeroworldmap	xaeros-world-map	Modrinth	26.3	26.3	fabric-26.3-1.46.4		
+[Xaero的小地图] xaerominimap-fabric-26.2-26.5.1.jar	xaerominimap	xaeros-minimap	Modrinth	26.3	26.3	fabric-26.3-26.5.3		
+[实体渲染机制优化] entityculling-fabric-1.11.2-mc26.2.jar	entityculling	entityculling	Modrinth	26.3	26.3	1.11.2		
+[投影] litematica-fabric-26.2-0.28.8.jar	litematica	litematica	Modrinth	26.3	26.3	0.29.0		
+[更高级联机设置] mcwifipnp-2.1.3-26.2-fabric.jar	mcwifipnp	mcwifipnp	Modrinth	26.3	26.3	2.1.4		
+[模组菜单] modmenu-20.0.3.jar	modmenu	modmenu	Modrinth	26.3	26.3	21.0.0		
+[物品栏HUD+] inventoryhud.fabric.26.2-3.4.34.jar	inventoryhud	inventory-hud-forge	CurseForge	26.3	26.3	26.3	https://www.curseforge.com/minecraft/mc-mods/inventory-hud-forge/files/8934760	仅 CurseForge 发布（Modrinth 无此项目或版本更旧）
+[物品物理掉落] ItemPhysicLite_FABRIC_v1.6.12_mc26.2.jar	itemphysiclite	itemphysic-lite	Modrinth	26.3	26.3	1.6.13		
+[玉 🔍] Jade-mc26.2-Fabric-26.2.11.jar	jade	jade	Modrinth	26.3	26.3	26.3.1+fabric		
+[简单的语音聊天] voicechat-bukkit-2.6.24.jar	voicechat-bukkit	simple-voice-chat	Modrinth	26.3	26.3	bukkit-2.6.24		
+[苹果皮] appleskin-fabric-mc26.2-3.0.10.jar	appleskin	appleskin	Modrinth	26.3	26.3	3.0.10+mc26.3		
+[输入法冲突修复] IMBlocker-7.3.2-fabric-26.1+.jar	imblocker	imblocker-original	Modrinth	26.3	26.3	7.3.2		
+[钠 · 扩展] sodium-extra-fabric-0.9.4+mc26.2.jar	sodium-extra	sodium-extra	Modrinth	26.3	26.3	mc26.3-0.9.4+fabric		
+[钠] sodium-fabric-0.9.2+mc26.2.jar	sodium	sodium	Modrinth	26.3	26.3	mc26.3-0.9.3-alpha.1-fabric		
+[铁氧体磁芯] ferritecore-9.0.0-fabric.jar	ferritecore	ferrite-core	Modrinth	26.3	26.3	9.0.0-fabric		
+[锂] lithium-fabric-0.25.3+mc26.2.jar	lithium	lithium	Modrinth	26.3	26.3	mc26.3-0.26.1-fabric		
+[键位冲突显示] Controlling-fabric-26.2-26.2.4.jar	controlling	controlling	Modrinth	26.3	26.3	26.3.3		
+[附魔描述] EnchantmentDescriptions-fabric-MC26.2-26.2.0.2.jar	enchdesc	enchantment-descriptions	CurseForge	26.3	26.3	26.3	https://www.curseforge.com/minecraft/mc-mods/enchantment-descriptions/files/8968610	仅 CurseForge 发布（Modrinth 无此项目或版本更旧）
+[鼠标手势] MouseTweaks-fabric-mc26.2-2.31.jar	mousetweaks	mouse-tweaks	Modrinth	26.3	26.3	26.3-2.31-fabric		
+libIPN-fabric-26.2-6.8.3.jar	libipn	libipn	Modrinth	26.2	26.2	fabric-26.2-6.8.3		
+[一键背包整理Next] InventoryProfilesNext-fabric-26.2-2.3.7.jar	inventoryprofilesnext	inventory-profiles-next	Modrinth	26.2	26.2	fabric-26.2-2.3.7		
+[更好的F3] BetterF3-19.0.0-Fabric-26.2.jar	betterf3	betterf3	Modrinth	26.2	26.2	19.0.0		
+[更好的进度] BetterAdvancements-Fabric-26.2-0.6.0.72.jar	betteradvancements	better-advancements	Modrinth	26.2	26.1.2	0.6.0.72		最新为预发布版（正式版 26.1.2）
+[极简血量显示] Neat-26.2-50-FABRIC.jar	neat	neat	Modrinth	26.2	26.1.2	26.2-49-fabric		最新为预发布版（正式版 26.1.2）
