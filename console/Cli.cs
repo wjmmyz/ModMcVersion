@@ -14,10 +14,22 @@ namespace ModMcVersion
         {
             Console.OutputEncoding = Encoding.UTF8;
 
-            string folder = argv.Length > 0 ? argv[0]
-                : @"D:\pcl\.minecraft\versions\LGRsHIGHWOULD\mods";
-            string outPath = argv.Length > 1 ? argv[1] : null;
-            bool useCache = !(argv.Length > 2 && argv[2] == "--no-cache");
+            bool useCache = Array.IndexOf(argv, "--no-cache") < 0;
+            string folder = null;
+            string outPath = null;
+            foreach (string a in argv)
+            {
+                if (a == "--no-cache") continue;
+                if (folder == null) folder = a;
+                else if (outPath == null) outPath = a;
+            }
+
+            if (string.IsNullOrEmpty(folder))
+            {
+                Console.WriteLine("用法: ModMcVersionCli <mods文件夹> [输出.tsv] [--no-cache]");
+                Console.WriteLine(@"例:   ModMcVersionCli ""D:\.minecraft\versions\1.21-fabric\mods"" report.tsv");
+                return 1;
+            }
 
             if (!Directory.Exists(folder))
             {

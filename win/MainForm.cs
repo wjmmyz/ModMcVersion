@@ -12,8 +12,6 @@ namespace ModMcVersion
 {
     public sealed class MainForm : Form
     {
-        private const string DefaultFolder = @"D:\pcl\.minecraft\versions\LGRsHIGHWOULD\mods";
-
         private readonly TextBox _folder = new TextBox();
         private readonly Button _browse = new Button();
         private readonly Button _scan = new Button();
@@ -42,7 +40,8 @@ namespace ModMcVersion
 
             _folder.Left = 106; _folder.Top = 11; _folder.Width = 700;
             _folder.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            _folder.Text = DefaultFolder;
+            _folder.PlaceholderText = @"例如 D:\.minecraft\versions\<整合包名>\mods";
+            _folder.Text = "";
 
             _browse.Text = "浏览...";
             _browse.Left = 814; _browse.Top = 10; _browse.Width = 76;
