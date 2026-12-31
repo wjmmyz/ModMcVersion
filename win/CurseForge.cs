@@ -50,6 +50,7 @@ namespace ModMcVersion
         private static readonly object Gate = new object();
         private static DateTime _next = DateTime.UtcNow;
         private const int MinIntervalMs = 400;
+        private const int AttemptTimeoutMs = 20000;
 
         public static int Requests;
         public static int Failures;
@@ -57,9 +58,15 @@ namespace ModMcVersion
 
         private static HttpClient CreateClient()
         {
-            HttpClient h = new HttpClient();
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+                ConnectTimeout = TimeSpan.FromSeconds(10),
+                AutomaticDecompression = System.Net.DecompressionMethods.All,
+            };
+            HttpClient h = new HttpClient(handler);
             h.BaseAddress = new Uri("https://api.cfwidget.com/");
-            h.Timeout = TimeSpan.FromSeconds(30);
+            h.Timeout = Timeout.InfiniteTimeSpan;   // per-attempt timeout below
             h.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36");
             h.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json");
@@ -86,44 +93,64 @@ namespace ModMcVersion
             string s = slug.Trim();
             if (s.Length > 80) return null;
 
-            int[] backoff = { 800, 2000, 4500 };
-            for (int attempt = 0; attempt < backoff.Length; attempt++)
+            int[] backoff = { 900, 2500, 5000, 9000 };
+            string last = null;
+            for (int attempt = 0; ; attempt++)
             {
+                ct.ThrowIfCancellationRequested();
                 await WaitSlotAsync(ct).ConfigureAwait(false);
                 Interlocked.Increment(ref Requests);
-                try
+
+                using (var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
                 {
-                    using (HttpResponseMessage r = await Http.GetAsync(
-                        "minecraft/mc-mods/" + Uri.EscapeDataString(s), ct).ConfigureAwait(false))
+                    attemptCts.CancelAfter(AttemptTimeoutMs);
+                    try
                     {
-                        int code = (int)r.StatusCode;
-                        if (code == 404) return null;
-                        if (code == 429 || code >= 500)
+                        using (HttpResponseMessage r = await Http.GetAsync(
+                            "minecraft/mc-mods/" + Uri.EscapeDataString(s), attemptCts.Token).ConfigureAwait(false))
                         {
-                            LastError = "HTTP " + code;
-                            await Task.Delay(backoff[attempt], ct).ConfigureAwait(false);
-                            continue;
+                            int code = (int)r.StatusCode;
+                            if (code == 404) return null;
+                            if (code == 429 || code >= 500)
+                            {
+                                last = "HTTP " + code;
+                                if (attempt >= backoff.Length) break;
+                                await Task.Delay(backoff[attempt], ct).ConfigureAwait(false);
+                                continue;
+                            }
+                            if (!r.IsSuccessStatusCode)
+                            {
+                                last = "HTTP " + code;
+                                break;
+                            }
+                            string body = await r.Content.ReadAsStringAsync(attemptCts.Token).ConfigureAwait(false);
+                            if (!string.IsNullOrWhiteSpace(body))
+                            {
+                                CfProject parsed = JsonSerializer.Deserialize<CfProject>(body);
+                                if (parsed != null) return parsed;
+                                last = "响应解析失败";
+                            }
+                            else last = "服务器返回空响应";
                         }
-                        if (!r.IsSuccessStatusCode)
-                        {
-                            LastError = "HTTP " + code;
-                            Interlocked.Increment(ref Failures);
-                            return null;
-                        }
-                        string body = await r.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                        if (string.IsNullOrWhiteSpace(body)) return null;
-                        return JsonSerializer.Deserialize<CfProject>(body);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        if (ct.IsCancellationRequested) throw;
+                        last = "请求超时（" + (AttemptTimeoutMs / 1000) + " 秒）";
+                    }
+                    catch (Exception ex)
+                    {
+                        last = ex.Message;
                     }
                 }
-                catch (OperationCanceledException) { throw; }
-                catch (Exception ex)
-                {
-                    LastError = ex.Message;
-                    await Task.Delay(backoff[attempt], ct).ConfigureAwait(false);
-                }
+
+                if (attempt >= backoff.Length) break;
+                await Task.Delay(backoff[attempt], ct).ConfigureAwait(false);
             }
+
             Interlocked.Increment(ref Failures);
-            return null;
+            LastError = last ?? "未知错误";
+            throw new ApiException("CurseForge 请求失败：" + LastError);
         }
 
         /// <summary>cfwidget tags every file with loader names; map ours onto theirs.</summary>

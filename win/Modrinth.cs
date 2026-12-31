@@ -9,6 +9,12 @@ using System.Threading.Tasks;
 
 namespace ModMcVersion
 {
+    /// <summary>Raised when an online lookup fails after all retries (not "not found").</summary>
+    public sealed class ApiException : Exception
+    {
+        public ApiException(string message) : base(message) { }
+    }
+
     public sealed class ModrinthVersion
     {
         [JsonPropertyName("name")] public string Name { get; set; }
@@ -102,6 +108,7 @@ namespace ModMcVersion
         private static readonly object RateGate = new object();
         private static DateTime _nextSlot = DateTime.UtcNow;
         private const int MinIntervalMs = 320;      // ~3 requests / second
+        private const int AttemptTimeoutMs = 20000;
 
         public static int Requests;
         public static int Failures;
@@ -109,9 +116,15 @@ namespace ModMcVersion
 
         private static HttpClient CreateClient()
         {
-            HttpClient h = new HttpClient();
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+                ConnectTimeout = TimeSpan.FromSeconds(10),
+                AutomaticDecompression = System.Net.DecompressionMethods.All,
+            };
+            HttpClient h = new HttpClient(handler);
             h.BaseAddress = new Uri("https://api.modrinth.com/v2/");
-            h.Timeout = TimeSpan.FromSeconds(30);
+            h.Timeout = Timeout.InfiniteTimeSpan;   // per-attempt timeout below
             h.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",
                 "ModMcVersion/1.0 (Windows desktop tool; github.com/local)");
             h.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json");
@@ -133,43 +146,72 @@ namespace ModMcVersion
 
         private static async Task<T> GetJsonAsync<T>(string path, CancellationToken ct) where T : class
         {
-            int[] backoff = { 700, 1600, 3500, 7000 };
-            for (int attempt = 0; attempt < backoff.Length; attempt++)
+            int[] backoff = { 800, 2000, 4000, 8000 };
+            string last = null;
+
+            for (int attempt = 0; ; attempt++)
             {
+                ct.ThrowIfCancellationRequested();
                 await WaitSlotAsync(ct).ConfigureAwait(false);
                 Interlocked.Increment(ref Requests);
-                try
+
+                using (var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
                 {
-                    using (HttpResponseMessage resp = await Http.GetAsync(path, ct).ConfigureAwait(false))
+                    attemptCts.CancelAfter(AttemptTimeoutMs);
+                    try
                     {
-                        int code = (int)resp.StatusCode;
-                        if (code == 404) return null;                    // definitively absent
-                        if (code == 429 || code >= 500)
+                        using (HttpResponseMessage resp = await Http.GetAsync(path, attemptCts.Token).ConfigureAwait(false))
                         {
-                            LastError = "HTTP " + code;
-                            await Task.Delay(backoff[attempt] + (code == 429 ? 1500 : 0), ct).ConfigureAwait(false);
-                            continue;
+                            int code = (int)resp.StatusCode;
+                            if (code == 404 || code == 410) return null;    // definitively absent
+
+                            if (code == 429 || code >= 500)
+                            {
+                                last = "HTTP " + code;
+                                if (attempt >= backoff.Length) break;
+                                TimeSpan wait = TimeSpan.FromMilliseconds(backoff[attempt] + (code == 429 ? 1500 : 0));
+                                var ra = resp.Headers.RetryAfter;
+                                if (ra != null && ra.Delta.HasValue && ra.Delta.Value.TotalMilliseconds > 0 &&
+                                    ra.Delta.Value.TotalSeconds <= 60)
+                                    wait = ra.Delta.Value;
+                                await Task.Delay(wait, ct).ConfigureAwait(false);
+                                continue;
+                            }
+
+                            if (!resp.IsSuccessStatusCode)
+                            {
+                                last = "HTTP " + code;
+                                break;
+                            }
+
+                            string body = await resp.Content.ReadAsStringAsync(attemptCts.Token).ConfigureAwait(false);
+                            if (!string.IsNullOrWhiteSpace(body))
+                            {
+                                T parsed = JsonSerializer.Deserialize<T>(body);
+                                if (parsed != null) return parsed;
+                                last = "响应解析失败";
+                            }
+                            else last = "服务器返回空响应";
                         }
-                        if (!resp.IsSuccessStatusCode)
-                        {
-                            LastError = "HTTP " + code;
-                            Interlocked.Increment(ref Failures);
-                            return null;
-                        }
-                        string body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                        if (string.IsNullOrWhiteSpace(body)) return null;
-                        return JsonSerializer.Deserialize<T>(body);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        if (ct.IsCancellationRequested) throw;
+                        last = "请求超时（" + (AttemptTimeoutMs / 1000) + " 秒）";
+                    }
+                    catch (Exception ex)
+                    {
+                        last = ex.Message;
                     }
                 }
-                catch (OperationCanceledException) { throw; }
-                catch (Exception ex)
-                {
-                    LastError = ex.Message;
-                    await Task.Delay(backoff[attempt], ct).ConfigureAwait(false);
-                }
+
+                if (attempt >= backoff.Length) break;
+                await Task.Delay(backoff[attempt], ct).ConfigureAwait(false);
             }
+
             Interlocked.Increment(ref Failures);
-            return null;
+            LastError = last ?? "未知错误";
+            throw new ApiException("Modrinth 请求失败：" + LastError);
         }
 
         public static Task<ModrinthProject> GetProjectAsync(string idOrSlug, CancellationToken ct)

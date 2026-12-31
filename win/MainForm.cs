@@ -64,6 +64,7 @@ namespace ModMcVersion
             _list.FullRowSelect = true;
             _list.GridLines = true;
             _list.HideSelection = false;
+            _list.ShowItemToolTips = true;
             _list.Columns.Add("Mod 文件", 360);
             _list.Columns.Add("Mod ID", 140);
             _list.Columns.Add("项目", 180);
@@ -223,9 +224,11 @@ namespace ModMcVersion
                 it.SubItems.Add(e.LatestModVersion ?? "");
                 it.SubItems.Add(e.Note ?? "");
                 it.ForeColor = string.IsNullOrEmpty(e.LatestMc) ? Color.FromArgb(160, 60, 0) : Color.FromArgb(20, 90, 20);
+                it.ToolTipText = BuildTip(e);
                 _list.Items.Add(it);
             }
             _list.EndUpdate();
+            FitColumns();
 
             var groups = _entries
                 .Where(delegate (ModEntry e) { return !string.IsNullOrEmpty(e.LatestMc); })
@@ -241,6 +244,41 @@ namespace ModMcVersion
             }).ToArray());
             _status.Text = string.Format("共 {0} 个 mod。支持的最新 MC 版本：{1}    {2}", _entries.Count, newest, top);
             _export.Enabled = _entries.Count > 0;
+        }
+
+        /// <summary>Fits every column to its widest visible text, with a sane cap.</summary>
+        private void FitColumns()
+        {
+            int[] caps = { 560, 200, 260, 92, 132, 132, 250, 360 };
+            for (int c = 0; c < _list.Columns.Count; c++)
+            {
+                int need = TextRenderer.MeasureText(_list.Columns[c].Text, _list.Font).Width + 18;
+                foreach (ListViewItem it in _list.Items)
+                {
+                    if (c >= it.SubItems.Count) continue;
+                    string s = it.SubItems[c].Text;
+                    if (string.IsNullOrEmpty(s)) continue;
+                    int w = TextRenderer.MeasureText(s, _list.Font, new Size(4096, 64),
+                        TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width + 18;
+                    if (w > need) need = w;
+                }
+                _list.Columns[c].Width = Math.Min(need, caps[Math.Min(c, caps.Length - 1)]);
+            }
+        }
+
+        private static string BuildTip(ModEntry e)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("文件: " + e.FileName);
+            sb.AppendLine("Mod ID: " + (e.ModId ?? ""));
+            sb.AppendLine("项目: " + (e.Title ?? "") + (string.IsNullOrEmpty(e.Slug) ? "" : "  [" + e.Slug + "]"));
+            sb.AppendLine("数据源: " + (e.Source ?? ""));
+            sb.AppendLine("最新支持 MC: " + (string.IsNullOrEmpty(e.LatestMc) ? "-" : e.LatestMc)
+                          + "    最新正式版 MC: " + (string.IsNullOrEmpty(e.ReleaseMc) ? "-" : e.ReleaseMc));
+            sb.AppendLine("模组版本: " + (e.LatestModVersion ?? ""));
+            if (!string.IsNullOrEmpty(e.Url)) sb.AppendLine("地址: " + e.Url);
+            if (!string.IsNullOrEmpty(e.Note)) sb.AppendLine("备注: " + e.Note);
+            return sb.ToString().TrimEnd();
         }
 
         private void Export()

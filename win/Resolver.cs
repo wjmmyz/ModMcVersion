@@ -30,7 +30,7 @@ namespace ModMcVersion
 
     public static class Resolver
     {
-        private const int CacheSchema = 5;
+        private const int CacheSchema = 6;
         private const int MaxCandidatesToFetch = 4;   // keeps us inside Modrinth's rate limit
 
         private static CacheFile _cache = new CacheFile();
@@ -270,7 +270,22 @@ namespace ModMcVersion
             string fileMc = Logic.McFromFileName(e.FileName);
             string guessed = Scanner.GuessId(e.FileName);
 
-            await LookupModrinthAsync(e, loader, guessed, fileMc, ct).ConfigureAwait(false);
+            bool transient = false;
+            try
+            {
+                await LookupModrinthAsync(e, loader, guessed, fileMc, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (ApiException ex)
+            {
+                transient = true;
+                e.Note = ex.Message;
+            }
+            catch (Exception ex)
+            {
+                transient = true;
+                e.Note = "查询出错：" + ex.Message;
+            }
 
             // ---- CurseForge cross-check ---------------------------------------
             // Some mods publish only on CurseForge, and some Modrinth namesakes are
@@ -280,7 +295,23 @@ namespace ModMcVersion
             if (Logic.KnownCfSlugs.TryGetValue(e.ModId ?? "\u0000", out cfSlug) ||
                 Logic.KnownCfSlugs.TryGetValue(guessed ?? "\u0000", out cfSlug))
             {
-                CurseForge.CfProject cf = await CurseForge.GetAsync(cfSlug, ct).ConfigureAwait(false);
+                CurseForge.CfProject cf = null;
+                try
+                {
+                    cf = await CurseForge.GetAsync(cfSlug, ct).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (ApiException ex)
+                {
+                    transient = true;
+                    e.Note = string.IsNullOrEmpty(e.Note) ? ex.Message : e.Note + "；" + ex.Message;
+                }
+                catch (Exception ex)
+                {
+                    transient = true;
+                    e.Note = string.IsNullOrEmpty(e.Note) ? "查询出错：" + ex.Message : e.Note + "；查询出错：" + ex.Message;
+                }
+
                 CurseForge.Summary cs = CurseForge.Summarise(cf, loader);
                 if (cs != null && !string.IsNullOrEmpty(cs.LatestMc))
                 {
@@ -304,12 +335,23 @@ namespace ModMcVersion
                 }
             }
 
-            if (string.IsNullOrEmpty(e.LatestMc) && string.IsNullOrEmpty(e.Slug))
-                e.Note = "Modrinth 与 CurseForge 都找不到该项目";
-            else if (string.IsNullOrEmpty(e.LatestMc))
-                e.Note = "找到了项目，但没有可解析的版本信息";
+            if (string.IsNullOrEmpty(e.LatestMc))
+            {
+                if (transient)
+                {
+                    if (string.IsNullOrEmpty(e.Note)) e.Note = "网络请求失败";
+                    e.Note += "（未写入缓存，可再次扫描重试）";
+                }
+                else if (string.IsNullOrEmpty(e.Slug))
+                    e.Note = "Modrinth 与 CurseForge 都找不到该项目";
+                else
+                    e.Note = "找到了项目，但没有可解析的版本信息";
+            }
 
-            Store(key, e);
+            // Transient network failures must NOT be cached, otherwise one timeout
+            // would stick for the whole 12-hour cache window.
+            if (!transient || !string.IsNullOrEmpty(e.LatestMc))
+                Store(key, e);
         }
 
         private static void Store(string key, ModEntry e)
