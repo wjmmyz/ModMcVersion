@@ -24,9 +24,11 @@ namespace ModMcVersion
         private CancellationTokenSource _cts;
         private List<ModEntry> _entries = new List<ModEntry>();
         private bool _busy;
+        private bool _dpiScaled;
 
         public MainForm()
         {
+            AutoScaleMode = AutoScaleMode.None;
             Text = "ModMcVersion - 获取 mod 支持的最新 Minecraft 版本";
             ClientSize = new Size(1180, 700);
             MinimumSize = new Size(900, 520);
@@ -35,7 +37,8 @@ namespace ModMcVersion
 
             var lbl = new Label();
             lbl.Text = "mods 文件夹：";
-            lbl.Left = 12; lbl.Top = 15; lbl.Width = 90;
+            lbl.AutoSize = false;
+            lbl.Left = 12; lbl.Top = 15; lbl.Width = 112;
             lbl.TextAlign = ContentAlignment.MiddleLeft;
 
             _folder.Left = 106; _folder.Top = 11; _folder.Width = 700;
@@ -97,8 +100,25 @@ namespace ModMcVersion
             Controls.Add(_status);
             Controls.Add(_export);
 
-            Load += delegate { if (Directory.Exists(_folder.Text)) StartScan(); };
+            Load += delegate
+            {
+                ApplyDpiScale();
+                if (Directory.Exists(_folder.Text)) StartScan();
+            };
             FormClosing += delegate { if (_cts != null) _cts.Cancel(); };
+        }
+
+        /// <summary>Scale the hand-laid-out form once to match the monitor DPI.</summary>
+        private void ApplyDpiScale()
+        {
+            if (_dpiScaled) return;
+            _dpiScaled = true;
+            float scale = DeviceDpi / 96f;
+            if (scale <= 1.01f) return;
+            SuspendLayout();
+            Scale(new SizeF(scale, scale));
+            MinimumSize = new Size((int)(MinimumSize.Width * scale), (int)(MinimumSize.Height * scale));
+            ResumeLayout(true);
         }
 
         private void Browse()
@@ -249,20 +269,23 @@ namespace ModMcVersion
         /// <summary>Fits every column to its widest visible text, with a sane cap.</summary>
         private void FitColumns()
         {
-            int[] caps = { 560, 200, 260, 92, 132, 132, 250, 360 };
+            float scale = DeviceDpi / 96f;
+            int pad = (int)(18 * scale);
+            int[] baseCaps = { 560, 200, 260, 92, 132, 132, 250, 360 };
             for (int c = 0; c < _list.Columns.Count; c++)
             {
-                int need = TextRenderer.MeasureText(_list.Columns[c].Text, _list.Font).Width + 18;
+                int need = TextRenderer.MeasureText(_list.Columns[c].Text, _list.Font).Width + pad;
                 foreach (ListViewItem it in _list.Items)
                 {
                     if (c >= it.SubItems.Count) continue;
                     string s = it.SubItems[c].Text;
                     if (string.IsNullOrEmpty(s)) continue;
-                    int w = TextRenderer.MeasureText(s, _list.Font, new Size(4096, 64),
-                        TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width + 18;
+                    int w = TextRenderer.MeasureText(s, _list.Font, new Size(8192, 128),
+                        TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width + pad;
                     if (w > need) need = w;
                 }
-                _list.Columns[c].Width = Math.Min(need, caps[Math.Min(c, caps.Length - 1)]);
+                int cap = baseCaps[Math.Min(c, baseCaps.Length - 1)];
+                _list.Columns[c].Width = Math.Min(need, (int)(cap * scale));
             }
         }
 
